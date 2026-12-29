@@ -210,6 +210,37 @@ def test_the_asked_day_comes_from_the_schedule_words_only():
     assert done_state.asked_day("remind me about tomorrow's call") is None
 
 
+def test_tomorrow_is_too_early_for_the_day_after_tomorrow():
+    task = "Remind me the day after tomorrow at 9 am to call mum"
+    why = done_state.against_task(task, reminder_table("Tomorrow"))
+    assert why == "the reminder shows another day than the day after tomorrow"
+
+
+def test_the_correct_weekday_for_the_day_after_tomorrow_stands():
+    task = "Remind me to call mum the day after tomorrow at 9 am"
+    assert done_state.reminder_wrong_day(task, reminder_table("Wednesday"), today=MONDAY) is None
+    assert done_state.reminder_untitled(task, reminder_table("Wednesday"), today=MONDAY) is None
+
+
+def test_day_after_tomorrow_is_a_date_not_part_of_the_title():
+    task = "Remind me to call mum DAY  AFTER tomorrow"
+    assert done_state.reminder_words(task) == ["call", "mum"]
+    # Thursday, December 31 to Saturday, January 2.
+    today = datetime.date(2026, 12, 31)
+    for day in ("Saturday", "Day After Tomorrow"):
+        assert done_state.reminder_wrong_day(task, reminder_table(day), today=today) is None
+        row = dict(role="AXCell", label=f"Incomplete, call mum, {day}")
+        assert done_state.reminder_untitled(task, [row], today=today) is None
+        other = dict(row, label=f"Incomplete, buy milk, {day}")
+        assert done_state.reminder_untitled(task, [other], today=today) is not None
+
+
+def test_day_after_tomorrow_does_not_hide_an_ambiguous_or_possessive_day():
+    assert done_state.asked_day("remind me tomorrow or the day after tomorrow") is None
+    assert done_state.asked_day("remind me about the day after tomorrow’s meeting") is None
+    assert done_state.asked_day("remind me to call mum tomorrow") == "tomorrow"
+
+
 def test_a_dated_reminder_or_a_reminder_with_no_time_asked_stands():
     assert done_state.against_task(REMIND, [scheduled(1)]) is None
     assert done_state.against_task(REMIND, [scheduled(3)]) is None

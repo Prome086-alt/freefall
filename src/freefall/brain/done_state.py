@@ -210,17 +210,22 @@ def reminder_undated(task: str, rows: list[dict]) -> str | None:
 
 
 _DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-# The day a task schedules for: today, tonight or tomorrow as whole words, or
-# on, next or this before a weekday. Never a possessive ("Monday's report"),
-# and a bare weekday ("about Monday", "for Friday") is not a schedule.
-_RELATIVE_DAY = re.compile(r"\b(today|tonight|tomorrow)\b(?!['’]s\b)", re.IGNORECASE)
+# Read the entire relative day before matching "tomorrow" inside it.
+# Never a possessive ("Monday's report"), and a bare weekday ("about
+# Monday", "for Friday") is not a schedule.
+_DAY_AFTER = r"(?:the\s+)?day\s+after\s+tomorrow"
+_RELATIVE_DAY = re.compile(rf"\b({_DAY_AFTER}|today|tonight|tomorrow)\b(?!['’]s\b)", re.IGNORECASE)
 _ON_WEEKDAY = re.compile(r"\b(?:on|next|this)\s+(" + "|".join(_DAYS) + r")\b(?!['’]s\b)", re.IGNORECASE)
+
+
+def _day_name(word: str) -> str:
+    return "the day after tomorrow" if re.fullmatch(_DAY_AFTER, word, re.IGNORECASE) else word.casefold()
 
 
 def asked_day(task: str) -> str | None:
     """The one day word the task schedules for, or None: none, or two
     different days (nothing is judged then)."""
-    found = {m.group(1).casefold() for m in _RELATIVE_DAY.finditer(task or "")}
+    found = {_day_name(m.group(1)) for m in _RELATIVE_DAY.finditer(task or "")}
     found |= {m.group(1).casefold() for m in _ON_WEEKDAY.finditer(task or "")}
     if "tonight" in found and "today" in found:
         found.discard("tonight")  # the same day
@@ -229,17 +234,19 @@ def asked_day(task: str) -> str | None:
 
 # A reminder's own day, as its row ("Incomplete, call mum, Reminders, Today at
 # 9:00 AM") or its date field ("Today") shows it; a date in digits is not read.
-_SHOWN_DAY = re.compile(r"^\s*(today|tomorrow|yesterday|" + "|".join(_DAYS) + r")\b", re.IGNORECASE)
+_SHOWN_DAY = re.compile(rf"^\s*({_DAY_AFTER}|today|tomorrow|yesterday|{'|'.join(_DAYS)})\b", re.IGNORECASE)
 _REMINDER_ROW = re.compile(r"^\s*(?:Incomplete|Completed),", re.IGNORECASE)
 
 
 def _day_of(word: str, today: datetime.date) -> int | None:
     """The weekday (0 = Monday) a day word names, counted from `today`."""
-    word = word.casefold()
+    word = _day_name(word)
     if word in ("today", "tonight"):
         return today.weekday()
     if word == "tomorrow":
         return (today + datetime.timedelta(days=1)).weekday()
+    if word == "the day after tomorrow":
+        return (today + datetime.timedelta(days=2)).weekday()
     if word == "yesterday":
         return (today - datetime.timedelta(days=1)).weekday()
     return _DAYS.index(word) if word in _DAYS else None
@@ -348,7 +355,7 @@ def reminder_wrong_time(task: str, rows: list[dict]) -> str | None:
 # tomorrow at 9 am" -> "call mum", up to the first word of when.
 _REMINDER_WHAT = re.compile(
     r"\bremind\s+(?:me\s+)?(?:to|about|that)\s+(.+?)"
-    r"(?=\s+(?:today|tonight|tomorrow|on|next|this|at|by|in|every|each|from)\b|\s*[.,;!?]|\s*$)",
+    rf"(?=\s+(?:{_DAY_AFTER}|today|tonight|tomorrow|on|next|this|at|by|in|every|each|from)\b|\s*[.,;!?]|\s*$)",
     re.IGNORECASE,
 )
 _WORD = re.compile(r"[^\W_]+", re.UNICODE)
