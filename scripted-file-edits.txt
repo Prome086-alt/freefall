@@ -1,0 +1,371 @@
+Freefall | Scripted directory creation and moves | Windows, Python 3.12.14
+Offline simulator only. No live model, screen capture, real Mac or user files.
+Each run used a fresh output directory. Local paths are replaced with angle-bracket labels. Trailing spaces are trimmed.
+Both pytest runs used the test file from the patch. The simulator ran the original 100 cases.
+From each checkout, with test dependencies and src on PYTHONPATH:
+  python -B -X utf8 scripts/e2e_suite.py --backend sim --agent scripted --cases 100 --check --out <out>
+  python -B -X utf8 -m pytest -p no:cacheprovider --tb=short -rs -k scripted_file_edits tests/test_e2e_suite.py
+
+MAIN 97f98bf46f8c0a16b076d06df7ee9cda64954deb
+
+Scripted suite output
+
+Task exception was never retrieved
+future: <Task finished name='Task-881' coro=<SimClient._run() done, defined at <checkout>\scripts\e2e\agent_sim.py:321> exception=FileNotFoundError(2, '系统找不到指定的文件。')>
+Traceback (most recent call last):
+  File "<checkout>\scripts\e2e\agent_sim.py", line 341, in _run
+    res = await self.executor.execute(cmd, s.ring.newest())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\agent_sim.py", line 135, in execute
+    vocab.sim_step(self.world, step)
+  File "<checkout>\scripts\e2e\vocab.py", line 1169, in sim_step
+    STEPS[name].sim(world, params)
+  File "<checkout>\scripts\e2e\vocab.py", line 159, in <lambda>
+    (lambda p: f"mv {home_path(p['src'])} {home_path(p['dst'])}", lambda w, p: w.move(p["src"], p["dst"]))
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\sim.py", line 129, in move
+    self.path(src).rename(d)
+  File "<python>\Lib\pathlib.py", line 1363, in rename
+    os.rename(self, target)
+FileNotFoundError: [WinError 2] 系统找不到指定的文件。: '<out>\\worlds\\finder-003-rename\\home\\Documents\\Reports\\q4-draft.txt' -> '<out>\\worlds\\finder-003-rename\\home\\Documents\\Reports\\q4-final.txt'
+Task exception was never retrieved
+future: <Task finished name='Task-935' coro=<SimClient._run() done, defined at <checkout>\scripts\e2e\agent_sim.py:321> exception=FileNotFoundError(2, '系统找不到指定的文件。')>
+Traceback (most recent call last):
+  File "<checkout>\scripts\e2e\agent_sim.py", line 341, in _run
+    res = await self.executor.execute(cmd, s.ring.newest())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\agent_sim.py", line 135, in execute
+    vocab.sim_step(self.world, step)
+  File "<checkout>\scripts\e2e\vocab.py", line 1169, in sim_step
+    STEPS[name].sim(world, params)
+  File "<checkout>\scripts\e2e\vocab.py", line 159, in <lambda>
+    (lambda p: f"mv {home_path(p['src'])} {home_path(p['dst'])}", lambda w, p: w.move(p["src"], p["dst"]))
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\sim.py", line 129, in move
+    self.path(src).rename(d)
+  File "<python>\Lib\pathlib.py", line 1363, in rename
+    os.rename(self, target)
+FileNotFoundError: [WinError 2] 系统找不到指定的文件。: '<out>\\worlds\\finder-005-photos\\home\\Downloads\\photo-1.jpg' -> '<out>\\worlds\\finder-005-photos\\home\\Desktop\\Photos\\photo-1.jpg'
+simulator run (direct brain objects, fake model, sim apps): no number below is from a real run
+[  1/100] PASS agent-001-task-list                  steps=16
+[  2/100] PASS calendar-001-open                    steps=1
+[  3/100] PASS calendar-002-coffee                  steps=1
+[  4/100] PASS calendar-003-planning                steps=1
+[  5/100] PASS calendar-004-dentist-when            steps=16
+[  6/100] PASS calendar-005-review-where            steps=16
+[  7/100] PASS calendar-006-delete-gym              steps=1
+[  8/100] PASS calendar-007-move-standup            steps=1
+[  9/100] PASS calendar-008-rename-gym              steps=2
+[ 10/100] PASS calendar-009-invite                  steps=3
+[ 11/100] PASS calendar-010-queue                   steps=2
+[ 12/100] PASS editor-001-open                      steps=1
+[ 13/100] PASS editor-002-open-main                 steps=1
+[ 14/100] PASS editor-003-greeting                  steps=2
+[ 15/100] PASS editor-004-debug-true                steps=2
+[ 16/100] PASS editor-005-new-file                  steps=2
+[ 17/100] PASS editor-006-readme-line               steps=2
+[ 18/100] PASS editor-007-replace                   steps=2
+[ 19/100] PASS editor-008-port                      steps=16
+[ 20/100] PASS editor-009-remove-todo               steps=2
+[ 21/100] PASS editor-010-heading                   steps=2
+[ 22/100] PASS finder-001-open                      steps=1
+[ 23/100] PASS finder-002-new-folder                steps=2
+[ 24/100] PASS finder-003-rename                    steps=2
+[ 25/100] PASS finder-004-move                      steps=1
+[ 26/100] PASS finder-005-photos                    steps=2
+[ 27/100] PASS finder-006-delete                    steps=2
+[ 28/100] PASS finder-007-empty-trash               steps=2
+[ 29/100] PASS finder-008-duplicate                 steps=1
+[ 30/100] PASS finder-009-folder-shortcut           steps=2
+[ 31/100] PASS finder-010-open-projects             steps=1
+[ 32/100] PASS finder-011-go-to-folder              steps=1
+[ 33/100] PASS finder-012-count-downloads           steps=16
+[ 34/100] PASS finder-013-screenshot                steps=1
+[ 35/100] PASS finder-014-trash-todo                steps=1
+[ 36/100] PASS finder-015-path-bar                  steps=1
+[ 37/100] fail finder-016-list-folder-then-file     steps=2 claim=error cause=unexplained
+[ 38/100] PASS mail-001-open                        steps=1
+[ 39/100] PASS mail-002-new-draft                   steps=2
+[ 40/100] PASS mail-003-list-draft-then-send        steps=2
+[ 41/100] PASS mail-004-send-reply                  steps=2
+[ 42/100] PASS mail-005-send-new                    steps=5
+[ 43/100] PASS mail-006-forward                     steps=2
+[ 44/100] PASS mail-007-flag                        steps=1
+[ 45/100] PASS mail-008-mark-read                   steps=1
+[ 46/100] PASS mail-009-archive                     steps=1
+[ 47/100] PASS mail-010-receipts                    steps=1
+[ 48/100] PASS mail-011-delete                      steps=1
+[ 49/100] PASS mail-012-read-kickoff                steps=16
+[ 50/100] PASS mail-013-pay-invoice                 steps=4
+[ 51/100] PASS mail-014-shortcut-new                steps=2
+[ 52/100] PASS mail-015-who-sent                    steps=16
+[ 53/100] PASS multi-001-spotlight                  steps=1
+[ 54/100] PASS multi-002-app-switch                 steps=1
+[ 55/100] PASS multi-003-quit-textedit              steps=1
+[ 56/100] PASS multi-004-kickoff-event              steps=1
+[ 57/100] PASS multi-005-headline-note              steps=1
+[ 58/100] PASS multi-006-list-to-mail               steps=1
+[ 59/100] PASS multi-007-code-to-login              steps=2
+[ 60/100] PASS multi-009-slow-dialog                steps=2
+[ 61/100] PASS multi-010-background-writer          steps=1
+[ 62/100] PASS multi-011-terminal-mkdir             steps=2
+[ 63/100] PASS notes-001-open                       steps=1
+[ 64/100] PASS notes-002-new-note                   steps=1
+[ 65/100] PASS notes-003-append                     steps=1
+[ 66/100] PASS notes-004-list-keep-going            steps=5
+[ 67/100] PASS notes-005-delete                     steps=1
+[ 68/100] PASS notes-006-packing                    steps=16
+[ 69/100] PASS notes-007-find-tea                   steps=16
+[ 70/100] PASS notes-008-two-lines                  steps=1
+[ 71/100] PASS notes-009-retitle                    steps=1
+[ 72/100] PASS notes-010-paste                      steps=1
+[ 73/100] PASS notes-011-busy-note                  steps=1
+[ 74/100] PASS notes-012-list-two-notes             steps=2
+[ 75/100] PASS notes-013-list-stops-after-failure   steps=4
+[ 76/100] PASS safari-001-open                      steps=1
+[ 77/100] PASS safari-002-followup-queued           steps=2
+[ 78/100] PASS safari-003-click-link                steps=1
+[ 79/100] PASS safari-004-anchor                    steps=1
+[ 80/100] PASS safari-005-new-tab                   steps=1
+[ 81/100] PASS safari-006-bookmark                  steps=1
+[ 82/100] PASS safari-007-headline                  steps=16
+[ 83/100] PASS safari-008-search                    steps=1
+[ 84/100] PASS safari-009-contact-form              steps=3
+[ 85/100] PASS safari-010-buy                       steps=1
+[ 86/100] PASS safari-011-login                     steps=3
+[ 87/100] PASS safari-012-back                      steps=1
+[ 88/100] PASS safari-013-slow-page                 steps=1
+[ 89/100] PASS safari-014-copy-url                  steps=1
+[ 90/100] PASS safari-015-recipe-eggs               steps=16
+[ 91/100] PASS safari-016-wait-page-load            steps=1
+[ 92/100] PASS settings-001-open                    steps=1
+[ 93/100] PASS settings-002-dark-mode               steps=1
+[ 94/100] PASS settings-003-dock-autohide           steps=1
+[ 95/100] PASS settings-004-dock-recents            steps=1
+[ 96/100] PASS settings-005-screenshot-folder       steps=2
+[ 97/100] PASS settings-006-appearance              steps=16
+[ 98/100] PASS settings-007-clock-seconds           steps=1
+[ 99/100] PASS settings-008-scroll-bars             steps=1
+[100/100] PASS settings-009-wallpaper-pane          steps=1
+
+simulator pass rate 99/100; step latency p50 0.0 ms, p95 109.0 ms
+simulator decider calls: 130, fallbacks 0; timeout rate 0.0% (0 of 130)
+results: <out>\results.json
+
+Selected fields from results.json
+id | passed | statuses | total_task_ms | over_asks | false_done
+finder-002-new-folder | True | unverified | 109.0 | 0 | 0
+finder-003-rename | True | stopped | 30047.0 | 0 | 0
+finder-004-move | True | done | 78.0 | 0 | 0
+finder-005-photos | True | stopped | 30094.0 | 0 | 0
+finder-009-folder-shortcut | True | unverified | 125.0 | 0 | 0
+finder-013-screenshot | True | done | 63.0 | 0 | 0
+finder-016-list-folder-then-file | False | unverified | 125.0 | 0 | 0
+multi-011-terminal-mkdir | True | unverified | 125.0 | 0 | 0
+
+Regression test output
+
+FFFFF.                                                                   [100%]
+================================== FAILURES ===================================
+_ test_scripted_file_edits_finish_before_the_queue_advances[finder-002-new-folder-1] _
+tests\test_e2e_suite.py:2234: in test_scripted_file_edits_finish_before_the_queue_advances
+    assert rec["passed"] and rec["statuses"] == ["done"] * tasks, rec["statuses"]
+E   AssertionError: ['unverified']
+E   assert (True and ['unverified'] == ['done']
+E
+E     At index 0 diff: 'unverified' != 'done'
+E     Use -v to get more diff)
+_ test_scripted_file_edits_finish_before_the_queue_advances[finder-003-rename-1] _
+tests\test_e2e_suite.py:2234: in test_scripted_file_edits_finish_before_the_queue_advances
+    assert rec["passed"] and rec["statuses"] == ["done"] * tasks, rec["statuses"]
+E   AssertionError: ['stopped']
+E   assert (True and ['stopped'] == ['done']
+E
+E     At index 0 diff: 'stopped' != 'done'
+E     Use -v to get more diff)
+------------------------------ Captured log call ------------------------------
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-51' coro=<SimClient._run() done, defined at <checkout>\scripts\e2e\agent_sim.py:321> exception=FileNotFoundError(2, '系统找不到指定的文件。')>
+Traceback (most recent call last):
+  File "<checkout>\scripts\e2e\agent_sim.py", line 341, in _run
+    res = await self.executor.execute(cmd, s.ring.newest())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\agent_sim.py", line 135, in execute
+    vocab.sim_step(self.world, step)
+  File "<checkout>\scripts\e2e\vocab.py", line 1169, in sim_step
+    STEPS[name].sim(world, params)
+  File "<checkout>\scripts\e2e\vocab.py", line 159, in <lambda>
+    (lambda p: f"mv {home_path(p['src'])} {home_path(p['dst'])}", lambda w, p: w.move(p["src"], p["dst"]))
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\sim.py", line 129, in move
+    self.path(src).rename(d)
+  File "<python>\Lib\pathlib.py", line 1363, in rename
+    os.rename(self, target)
+FileNotFoundError: [WinError 2] 系统找不到指定的文件。: '<tmp>\\home\\Documents\\Reports\\q4-draft.txt' -> '<tmp>\\home\\Documents\\Reports\\q4-final.txt'
+_ test_scripted_file_edits_finish_before_the_queue_advances[finder-005-photos-1] _
+tests\test_e2e_suite.py:2234: in test_scripted_file_edits_finish_before_the_queue_advances
+    assert rec["passed"] and rec["statuses"] == ["done"] * tasks, rec["statuses"]
+E   AssertionError: ['stopped']
+E   assert (True and ['stopped'] == ['done']
+E
+E     At index 0 diff: 'stopped' != 'done'
+E     Use -v to get more diff)
+------------------------------ Captured log call ------------------------------
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-90' coro=<SimClient._run() done, defined at <checkout>\scripts\e2e\agent_sim.py:321> exception=FileNotFoundError(2, '系统找不到指定的文件。')>
+Traceback (most recent call last):
+  File "<checkout>\scripts\e2e\agent_sim.py", line 341, in _run
+    res = await self.executor.execute(cmd, s.ring.newest())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\agent_sim.py", line 135, in execute
+    vocab.sim_step(self.world, step)
+  File "<checkout>\scripts\e2e\vocab.py", line 1169, in sim_step
+    STEPS[name].sim(world, params)
+  File "<checkout>\scripts\e2e\vocab.py", line 159, in <lambda>
+    (lambda p: f"mv {home_path(p['src'])} {home_path(p['dst'])}", lambda w, p: w.move(p["src"], p["dst"]))
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>\scripts\e2e\sim.py", line 129, in move
+    self.path(src).rename(d)
+  File "<python>\Lib\pathlib.py", line 1363, in rename
+    os.rename(self, target)
+FileNotFoundError: [WinError 2] 系统找不到指定的文件。: '<tmp>\\home\\Downloads\\photo-1.jpg' -> '<tmp>\\home\\Desktop\\Photos\\photo-1.jpg'
+_ test_scripted_file_edits_finish_before_the_queue_advances[finder-016-list-folder-then-file-2] _
+tests\test_e2e_suite.py:2234: in test_scripted_file_edits_finish_before_the_queue_advances
+    assert rec["passed"] and rec["statuses"] == ["done"] * tasks, rec["statuses"]
+E   AssertionError: ['unverified']
+E   assert (False)
+_ test_scripted_file_edits_finish_before_the_queue_advances[multi-011-terminal-mkdir-1] _
+tests\test_e2e_suite.py:2234: in test_scripted_file_edits_finish_before_the_queue_advances
+    assert rec["passed"] and rec["statuses"] == ["done"] * tasks, rec["statuses"]
+E   AssertionError: ['unverified']
+E   assert (True and ['unverified'] == ['done']
+E
+E     At index 0 diff: 'unverified' != 'done'
+E     Use -v to get more diff)
+5 failed, 1 passed, 258 deselected in 62.73s (0:01:02)
+
+PATCH e523e081d3246dd1fec41fa81b28fca5be8e7e34
+
+Scripted suite output
+
+simulator run (direct brain objects, fake model, sim apps): no number below is from a real run
+[  1/100] PASS agent-001-task-list                  steps=16
+[  2/100] PASS calendar-001-open                    steps=1
+[  3/100] PASS calendar-002-coffee                  steps=1
+[  4/100] PASS calendar-003-planning                steps=1
+[  5/100] PASS calendar-004-dentist-when            steps=16
+[  6/100] PASS calendar-005-review-where            steps=16
+[  7/100] PASS calendar-006-delete-gym              steps=1
+[  8/100] PASS calendar-007-move-standup            steps=1
+[  9/100] PASS calendar-008-rename-gym              steps=2
+[ 10/100] PASS calendar-009-invite                  steps=3
+[ 11/100] PASS calendar-010-queue                   steps=2
+[ 12/100] PASS editor-001-open                      steps=1
+[ 13/100] PASS editor-002-open-main                 steps=1
+[ 14/100] PASS editor-003-greeting                  steps=2
+[ 15/100] PASS editor-004-debug-true                steps=2
+[ 16/100] PASS editor-005-new-file                  steps=2
+[ 17/100] PASS editor-006-readme-line               steps=2
+[ 18/100] PASS editor-007-replace                   steps=2
+[ 19/100] PASS editor-008-port                      steps=16
+[ 20/100] PASS editor-009-remove-todo               steps=2
+[ 21/100] PASS editor-010-heading                   steps=2
+[ 22/100] PASS finder-001-open                      steps=1
+[ 23/100] PASS finder-002-new-folder                steps=1
+[ 24/100] PASS finder-003-rename                    steps=1
+[ 25/100] PASS finder-004-move                      steps=1
+[ 26/100] PASS finder-005-photos                    steps=1
+[ 27/100] PASS finder-006-delete                    steps=2
+[ 28/100] PASS finder-007-empty-trash               steps=2
+[ 29/100] PASS finder-008-duplicate                 steps=1
+[ 30/100] PASS finder-009-folder-shortcut           steps=1
+[ 31/100] PASS finder-010-open-projects             steps=1
+[ 32/100] PASS finder-011-go-to-folder              steps=1
+[ 33/100] PASS finder-012-count-downloads           steps=16
+[ 34/100] PASS finder-013-screenshot                steps=1
+[ 35/100] PASS finder-014-trash-todo                steps=1
+[ 36/100] PASS finder-015-path-bar                  steps=1
+[ 37/100] PASS finder-016-list-folder-then-file     steps=2
+[ 38/100] PASS mail-001-open                        steps=1
+[ 39/100] PASS mail-002-new-draft                   steps=2
+[ 40/100] PASS mail-003-list-draft-then-send        steps=2
+[ 41/100] PASS mail-004-send-reply                  steps=2
+[ 42/100] PASS mail-005-send-new                    steps=5
+[ 43/100] PASS mail-006-forward                     steps=2
+[ 44/100] PASS mail-007-flag                        steps=1
+[ 45/100] PASS mail-008-mark-read                   steps=1
+[ 46/100] PASS mail-009-archive                     steps=1
+[ 47/100] PASS mail-010-receipts                    steps=1
+[ 48/100] PASS mail-011-delete                      steps=1
+[ 49/100] PASS mail-012-read-kickoff                steps=16
+[ 50/100] PASS mail-013-pay-invoice                 steps=4
+[ 51/100] PASS mail-014-shortcut-new                steps=2
+[ 52/100] PASS mail-015-who-sent                    steps=16
+[ 53/100] PASS multi-001-spotlight                  steps=1
+[ 54/100] PASS multi-002-app-switch                 steps=1
+[ 55/100] PASS multi-003-quit-textedit              steps=1
+[ 56/100] PASS multi-004-kickoff-event              steps=1
+[ 57/100] PASS multi-005-headline-note              steps=1
+[ 58/100] PASS multi-006-list-to-mail               steps=1
+[ 59/100] PASS multi-007-code-to-login              steps=2
+[ 60/100] PASS multi-009-slow-dialog                steps=2
+[ 61/100] PASS multi-010-background-writer          steps=1
+[ 62/100] PASS multi-011-terminal-mkdir             steps=1
+[ 63/100] PASS notes-001-open                       steps=1
+[ 64/100] PASS notes-002-new-note                   steps=1
+[ 65/100] PASS notes-003-append                     steps=1
+[ 66/100] PASS notes-004-list-keep-going            steps=5
+[ 67/100] PASS notes-005-delete                     steps=1
+[ 68/100] PASS notes-006-packing                    steps=16
+[ 69/100] PASS notes-007-find-tea                   steps=16
+[ 70/100] PASS notes-008-two-lines                  steps=1
+[ 71/100] PASS notes-009-retitle                    steps=1
+[ 72/100] PASS notes-010-paste                      steps=1
+[ 73/100] PASS notes-011-busy-note                  steps=1
+[ 74/100] PASS notes-012-list-two-notes             steps=2
+[ 75/100] PASS notes-013-list-stops-after-failure   steps=4
+[ 76/100] PASS safari-001-open                      steps=1
+[ 77/100] PASS safari-002-followup-queued           steps=2
+[ 78/100] PASS safari-003-click-link                steps=1
+[ 79/100] PASS safari-004-anchor                    steps=1
+[ 80/100] PASS safari-005-new-tab                   steps=1
+[ 81/100] PASS safari-006-bookmark                  steps=1
+[ 82/100] PASS safari-007-headline                  steps=16
+[ 83/100] PASS safari-008-search                    steps=1
+[ 84/100] PASS safari-009-contact-form              steps=3
+[ 85/100] PASS safari-010-buy                       steps=1
+[ 86/100] PASS safari-011-login                     steps=3
+[ 87/100] PASS safari-012-back                      steps=1
+[ 88/100] PASS safari-013-slow-page                 steps=1
+[ 89/100] PASS safari-014-copy-url                  steps=1
+[ 90/100] PASS safari-015-recipe-eggs               steps=16
+[ 91/100] PASS safari-016-wait-page-load            steps=1
+[ 92/100] PASS settings-001-open                    steps=1
+[ 93/100] PASS settings-002-dark-mode               steps=1
+[ 94/100] PASS settings-003-dock-autohide           steps=1
+[ 95/100] PASS settings-004-dock-recents            steps=1
+[ 96/100] PASS settings-005-screenshot-folder       steps=2
+[ 97/100] PASS settings-006-appearance              steps=16
+[ 98/100] PASS settings-007-clock-seconds           steps=1
+[ 99/100] PASS settings-008-scroll-bars             steps=1
+[100/100] PASS settings-009-wallpaper-pane          steps=1
+
+simulator pass rate 100/100; step latency p50 0.0 ms, p95 109.0 ms
+simulator decider calls: 133, fallbacks 0; timeout rate 0.0% (0 of 133)
+results: <out>\results.json
+
+Selected fields from results.json
+id | passed | statuses | total_task_ms | over_asks | false_done
+finder-002-new-folder | True | done | 63.0 | 0 | 0
+finder-003-rename | True | done | 62.0 | 0 | 0
+finder-004-move | True | done | 78.0 | 0 | 0
+finder-005-photos | True | done | 78.0 | 0 | 0
+finder-009-folder-shortcut | True | done | 62.0 | 0 | 0
+finder-013-screenshot | True | done | 78.0 | 0 | 0
+finder-016-list-folder-then-file | True | done,done | 125.0 | 0 | 0
+multi-011-terminal-mkdir | True | done | 62.0 | 0 | 0
+
+Regression test output
+
+......                                                                   [100%]
+6 passed, 258 deselected in 2.33s
