@@ -338,8 +338,19 @@ def reminder_wrong_time(task: str, rows: list[dict]) -> str | None:
     if not _REMINDER_TASK.search(task or "") or not (asked := asked_time(task)):
         return None
     shown = shown_times(rows)
-    if not shown or asked in shown:
+    if not shown:
         return None
+    if asked in shown:
+        # A time elsewhere in the list cannot clear a contradiction on
+        # the requested reminder. Keep the old check when we cannot
+        # identify a row, its time is unreadable, or an editor agrees.
+        day = asked_day(task)
+        words = reminder_words(task)
+        if not day or not words or asked in shown_times([r for r in rows if r.get("role") == "AXTextField"]):
+            return None
+        candidates = [shown_times([row]) for title, row in _on_day(rows, day) if _titled(words, title)]
+        if not candidates or any(not times or asked in times for times in candidates):
+            return None
     h, m = asked
     return f"the reminder shows another time than {(h % 12) or 12}:{m:02d} {'PM' if h >= 12 else 'AM'}"
 
@@ -385,6 +396,21 @@ def _titled(words: list[str], title: str) -> bool:
     return sum(w in have for w in words) >= -(-2 * len(words) // 3)
 
 
+def _on_day(rows: list[dict], day: str, today: datetime.date | None = None) -> list[tuple[str, dict]]:
+    """Keep the title and time of each reminder together on its day."""
+    today = today or datetime.date.today()
+    want = _day_of(day, today)
+    on_day = []
+    for r in rows:
+        label = str(r.get("label") or "")
+        if r.get("dialog") or r.get("role") != "AXCell" or not _REMINDER_ROW.match(label):
+            continue
+        parts = [p.strip() for p in label.split(",")[1:]]
+        if any((m := _SHOWN_DAY.match(p)) and _day_of(m.group(1), today) == want for p in parts[1:]):
+            on_day.append((parts[0], r))
+    return on_day
+
+
 def reminder_untitled(task: str, rows: list[dict], today: datetime.date | None = None) -> str | None:
     """The task asks for a reminder of something on a day, reminders on that
     day are listed, and none has the task's words in its title. Found when
@@ -394,17 +420,8 @@ def reminder_untitled(task: str, rows: list[dict], today: datetime.date | None =
     day are not judged; the reason names the missing title."""
     if not _REMINDER_TASK.search(task or "") or not (asked := asked_day(task)) or not (words := reminder_words(task)):
         return None
-    today = today or datetime.date.today()
-    want = _day_of(asked, today)
-    on_day = []
-    for r in rows:
-        label = str(r.get("label") or "")
-        if r.get("dialog") or r.get("role") != "AXCell" or not _REMINDER_ROW.match(label):
-            continue
-        parts = [p.strip() for p in label.split(",")[1:]]
-        if any((m := _SHOWN_DAY.match(p)) and _day_of(m.group(1), today) == want for p in parts[1:]):
-            on_day.append(parts[0] if parts else "")
-    if not on_day or any(_titled(words, title) for title in on_day):
+    on_day = _on_day(rows, asked, today)
+    if not on_day or any(_titled(words, title) for title, _ in on_day):
         return None
     return f'no reminder for {asked} has "{" ".join(words)}" in its title'
 

@@ -47,3 +47,34 @@ def test_the_asked_time_or_no_time_shown_is_not_refused():
         done_state.reminder_wrong_time(TASK, [ok, {"role": "AXCell", "label": "Incomplete, gym, Today at 6:00 PM"}])
         is None
     )
+
+
+def reminder(title, day, time=""):
+    when = f"{day} at {time}" if time else day
+    return {"role": "AXCell", "label": f"Incomplete, {title}, Reminders, {when}"}
+
+
+def test_another_reminders_time_does_not_fix_the_requested_one():
+    wrong = reminder("Call mum", "Tomorrow", "10:00 AM")
+    gym = reminder("Gym", "Tomorrow", "9:00 AM")
+    why = "the reminder shows another time than 9:00 AM"
+    assert done_state.against_task(TASK, [wrong]) == why
+    assert done_state.against_task(TASK, [wrong, gym]) == why
+    assert done_state.against_task(TASK, [gym, wrong]) == why
+
+
+def test_the_same_title_on_a_different_day_cannot_supply_the_time():
+    wrong = reminder("Call mom", "Tomorrow", "10:00 AM")
+    today = reminder("Call mom", "Today", "9:00 AM")
+    assert done_state.against_task(TASK, [today, wrong]) == "the reminder shows another time than 9:00 AM"
+
+
+def test_a_matching_or_unreadable_candidate_does_not_trigger_an_extra_retry():
+    rows = [reminder("Call mum", "Tomorrow", "10:00 AM"), reminder("Gym", "Today", "9:00 AM")]
+    for other in (
+        reminder("Call mum", "Tomorrow", "9:00 AM"),
+        reminder("Call mum", "Tomorrow"),
+        {"role": "AXTextField", "placeholder": "Add Time", "value": "9:00 AM"},
+    ):
+        assert done_state.against_task(TASK, [*rows, other]) is None, other
+    assert done_state.reminder_wrong_time("remind me at 9 am", rows) is None
