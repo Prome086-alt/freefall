@@ -10,7 +10,7 @@ import asyncio
 import json
 from contextlib import closing
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -955,6 +955,43 @@ def test_the_session_refuses_a_checklist_with_every_item_checked():
         with pytest.raises(ValueError, match="already checked off"):
             await s.start(text="- [x] a\n- [x] b", user=False)  # as MCP's run_task calls it
         assert log == [] and await s.call("tasks") == []
+
+    with_session(body)
+
+
+@pytest.mark.parametrize("unavailable", [False, True])
+def test_local_run_task_rejects_a_completed_list_before_screen_setup(monkeypatch, unavailable):
+    # MCP reaches call() before start(). A missing desktop must not mask
+    # the all-checked reason, and a working one must not start a worker.
+    backend = Mock(name="make_backend", side_effect=ValueError("test backend unavailable") if unavailable else None)
+    display, capturer = Mock(name="pick_display"), Mock(name="Capturer")
+    monkeypatch.setattr("freefall.capture.backends.make_backend", backend)
+    monkeypatch.setattr("freefall.capture.displays.pick_display", display)
+    monkeypatch.setattr("freefall.capture.capturer.Capturer", capturer)
+
+    async def body(s):
+        with pytest.raises(ValueError, match="already checked off"):
+            await s.call("run_task", text="- [x] a\n- [X] b", mode="dry-run")
+        backend.assert_not_called()
+        display.assert_not_called()
+        capturer.assert_not_called()
+        assert s.capture is None and await s.call("tasks") == []
+
+    with_session(body)
+
+
+def test_local_run_task_still_checks_the_mode_and_needs_a_screen_for_open_items(monkeypatch):
+    backend = Mock(name="make_backend", side_effect=ValueError("test backend unavailable"))
+    monkeypatch.setattr("freefall.capture.backends.make_backend", backend)
+
+    async def body(s):
+        with pytest.raises(ValueError, match="mode unavailable"):
+            await s.call("run_task", text="- [x] a\n- [x] b", mode="unknown")
+        backend.assert_not_called()
+        with pytest.raises(ValueError, match="test backend unavailable"):
+            await s.call("run_task", text="- [x] a\n- [ ] b", mode="dry-run")
+        backend.assert_called_once()
+        assert s.capture is None and await s.call("tasks") == []
 
     with_session(body)
 
