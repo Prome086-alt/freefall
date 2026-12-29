@@ -2217,6 +2217,30 @@ def test_the_scripted_planner_passes_through_freefalls_loop_and_gate(case_id, tm
     assert rec["passed"] is True, rec.get("statuses")
 
 
+@pytest.mark.parametrize(
+    "case_id, tasks",
+    [
+        ("finder-002-new-folder", 1),
+        ("finder-003-rename", 1),
+        ("finder-005-photos", 1),
+        ("finder-016-list-folder-then-file", 2),
+        ("multi-011-terminal-mkdir", 1),
+    ],
+)
+def test_scripted_file_edits_finish_before_the_queue_advances(case_id, tasks, tmp_path):
+    # A move can pass the state check even if a replay lost its source
+    # and the task stopped. Check the loop's result as well as the files.
+    rec = runner.run_sim_case(BY_ID[case_id], SEED, tmp_path, args(agent="scripted"))
+    assert rec["passed"] and rec["statuses"] == ["done"] * tasks, rec["statuses"]
+    assert not rec["opens_not_found"] and not rec["over_asks"]
+
+
+def test_scripted_file_edits_still_need_the_files_in_the_new_folder(tmp_path):
+    # The first step creates Photos. None of the photos have moved yet.
+    rec = runner.run_sim_case(BY_ID["finder-005-photos"], SEED, tmp_path, args(agent="first-part"))
+    assert not rec["check_passed"] and not rec["passed"]
+
+
 class StandInQueue:
     """The task list's interface (from_texts, run_list, report, TaskList), for
     the commits under test that do not have freefall.tasks.queue yet."""

@@ -61,7 +61,7 @@ def lines_for(steps: list[dict], case_id: str = "") -> list[str]:
     replies: list[str] = []
     cur: list[str] = []
     finished = False
-    for step in steps:
+    for i, step in enumerate(steps):
         name, p = vocab.split(step, "step")
         if name == "open_app":
             cur.append(f"open {_quote(vocab.app_name(p['app']))}")
@@ -105,6 +105,12 @@ def lines_for(steps: list[dict], case_id: str = "") -> list[str]:
             return replies
         else:
             cur.append(f"type {_quote(encode(step))}")
+            if i == len(steps) - 1 and name in ("make_dir", "move"):
+                # The magic line already committed the edit. Show its
+                # destination before done: a trailing type looks like a name
+                # still being edited, and a replayed move has no source.
+                folder = p["path"] if name == "make_dir" else p["dst"].rpartition("/")[0]
+                cur.append(f"open {_quote(folder)}")
     if not finished:
         cur.append('done "done"')
     replies.append("\n".join(cur))
