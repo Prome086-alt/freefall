@@ -134,21 +134,36 @@ class TaskList:
 
 
 def _cjk_list(lines: list[str], *, japanese: bool) -> TaskList | None:
-    """An explicit Chinese or Japanese task list, numbered consecutively from one."""
-    if not 2 <= len(lines) <= MAX_ITEMS:
-        return None
+    """Consecutive numbers or a flat checklist under an explicit task heading."""
     items = []
+    checked = []
+    style = None
     for expected, line in enumerate(lines, 1):
         match = CJK_ITEM.fullmatch(line.strip())
-        if not match:
+        if match:
+            number = match["wrapped"] or match["plain"]
+            # Accept full-width digits without normalizing task text.
+            index = int(number) if number.isdecimal() else HAN_NUMBERS.get(number)
+            if index != expected:
+                return None
+            text = match["text"]
+        elif bullet := re.fullmatch(r"[-*•]\s+(\S.*)", line.strip()):
+            text = bullet[1]
+        else:
             return None
-        number = match["wrapped"] or match["plain"]
-        # int accepts full-width decimal digits. Never normalize the task
-        # itself: a filename or a quoted phrase can depend on its spelling.
-        index = int(number) if number.isdecimal() else HAN_NUMBERS.get(number)
-        text = match["text"]
+        box = BOX.match(text)
+        if not match and not box:
+            return None
+        # Do not turn nested content or a mixture of prose and boxes
+        # into independent tasks. Validate even the checked lines below.
+        current = (bool(match), bool(box), line[: len(line) - len(line.lstrip())] if box else "")
+        if style is not None and current != style:
+            return None
+        style = current
+        if box:
+            text = box["text"]
         # A version number (1.2) or a quoted fragment is not an instruction.
-        if index != expected or not text[0].isalpha() or text.endswith((":", "：", ",", "，", "、")):
+        if not text[0].isalpha() or text.endswith((":", "：", ",", "，", "、")):
             return None
         # Chinese 再 can join two steps. It also begins ordinary Japanese
         # words such as 再生リスト (playlist) and 再起動 (restart).
@@ -159,8 +174,8 @@ def _cjk_list(lines: list[str], *, japanese: bool) -> TaskList | None:
         # A quoted passage spanning several numbered lines stays together.
         if text.count('"') % 2 or text.count("`") % 2 or any(text.count(a) != text.count(b) for a, b in CJK_PAIRS):
             return None
-        items.append(text)
-    return TaskList(items)
+        (checked if box and box["mark"] != " " else items).append(text)
+    return _bounded_list(items, checked)
 
 
 def split(text: str) -> TaskList | None:
@@ -199,6 +214,10 @@ def split(text: str) -> TaskList | None:
             continue
         else:
             return None
+    return _bounded_list(items, checked, keep_going)
+
+
+def _bounded_list(items: list[str], checked: list[str], keep_going: bool = False) -> TaskList | None:
     # None hands the entire request to the planner. Never put a checked
     # item back into that text. First let any surrounding prose rule out a list.
     if checked:

@@ -185,6 +185,74 @@ def test_localized_lists_preserve_ambiguous_requests_as_one(text):
     assert queue.from_texts([text]) == queue.TaskList([text])
 
 
+@pytest.mark.parametrize(
+    "heading,prefixes",
+    [
+        ("任务清单：", ("- ", "- ")),
+        ("任務列表:", ("１．", "２．")),
+        ("任务列表：", ("一、", "二、")),
+        ("タスク一覧：", ("（１）", "（２）")),
+        ("タスクリスト:", ("* ", "* ")),
+    ],
+)
+def test_localized_boxes_keep_only_open_tasks(heading, prefixes):
+    text = f"{heading}\n{prefixes[0]}[X] Review plan\n{prefixes[1]}[ ] Check ＡＢＣ"
+    assert queue.split(text) == queue.TaskList(["Check ＡＢＣ"], checked=["Review plan"])
+    assert queue.from_texts(["Open Notes", text]) == queue.TaskList(
+        ["Open Notes", "Check ＡＢＣ"], checked=["Review plan"]
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "任务清单：\n1、[x] 检查草稿\n2、[ ] 审批后，发送邮件",
+        "任务清单：\n- [ ] 把以下两点写入备忘录\n- [x] 打开日历\n- [ ] 查看天气",
+        "タスク一覧：\n（１）[x] 金額を確認する\n（２）[ ] 予算内なら注文する",
+        "任务清单：\n1、[x] 打开备忘录\n3、[ ] 打开日历",
+        "任务列表：\n- [ ] 创建记录\n  - [x] 项目内容",
+        "任务清单：\n- [x] 记下标题\n- 笔记内容",
+        "任务清单：\n1、写入备忘录\n2、[x] 打开邮件",
+        "任务清单：\n1、[x] 打开备忘录\n- [ ] 打开日历",
+        "タスク一覧：\n- [x] メモに「午前中に\n- [ ] 予定を確認する」と書く",
+        "任务清单：\n- [x] 如果审核通过\n- [ ] 提交报告",
+        "引用这份清单：\n任务清单：\n- [x] 打开日历\n- [ ] 查看天气",
+    ],
+)
+def test_localized_boxes_do_not_split_dependent_or_ambiguous_text(text):
+    assert queue.split(text) is None
+
+
+@pytest.mark.parametrize("item", ["• [x] 查看通知", "１．[X] 查看通知", "一、[x] 查看通知"])
+def test_localized_boxes_skip_one_finished_item(item):
+    assert queue.split("任务清单：\n" + item) == queue.TaskList([], checked=["查看通知"])
+
+
+def test_localized_boxes_only_count_open_items_towards_the_limit():
+    tasks = "タスク一覧：\n- [x] 再生リストを開く" + "".join(f"\n- [ ] 項目{i}" for i in range(20))
+    assert queue.split(tasks) == queue.TaskList([f"項目{i}" for i in range(20)], checked=["再生リストを開く"])
+
+
+def test_localized_boxes_do_not_fall_back_to_running_checked_work_at_the_limit():
+    tasks = "任务清单：\n- [x] 已完成" + "".join(f"\n- [ ] 项目{i}" for i in range(21))
+    with pytest.raises(ValueError, match="at most 20"):
+        queue.split(tasks)
+
+
+def test_localized_boxes_cli_only_runs_the_open_item(monkeypatch, tmp_path, capsys):
+    text = "任务清单：\n- [x] 查看通知\n- [ ] 打开日历"
+    rc, titles, planner, _ = cli_run(monkeypatch, tmp_path, [text], ['done "ok"\n'], capsys)
+    assert rc == 0 and titles == [("打开日历", "done")]
+    assert len(planner.calls) == 1
+
+
+def test_localized_boxes_cli_all_checked_starts_no_planner(monkeypatch, tmp_path, capsys):
+    text = "タスク一覧：\n（１）[x] メモを開く\n（２）[X] カレンダーを開く"
+    rc, titles, planner, out = cli_run(monkeypatch, tmp_path, [text], ['done "ok"\n'], capsys)
+    assert rc == 2 and titles == [] and planner.calls == []
+    assert queue.ALL_CHECKED in out
+
+
 def test_localized_task_lists_keep_the_same_limit_without_truncating():
     request = "任务清单：\n" + "\n".join(f"{i}、任务{i}" for i in range(1, 21))
     assert queue.split(request) == queue.TaskList([f"任务{i}" for i in range(1, 21)])
