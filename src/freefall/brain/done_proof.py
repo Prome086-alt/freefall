@@ -56,7 +56,7 @@ from typing import Any
 from ..commands import SHOW_VERBS, element_names
 from ..decide.base import Question
 from ..named_press import AD_MARK
-from ..safety.gate import has_line_break
+from ..safety.gate import browser_address_bar, has_line_break
 from . import table_proof
 
 # Maximum wait for a fresh frame after the one already judged.
@@ -715,14 +715,26 @@ def address_not_submitted(task: str, lines: list[Any]) -> str | None:
 _ADDRESS_CHORDS = ({"cmd", "l"}, {"ctrl", "l"}, {"control", "l"}, {"command", "l"}, {"alt", "d"}, {"f6"})
 
 
+def _address_field(el: dict, *, typing: bool = False) -> bool:
+    """Read the same browser bar when checking typing, back and navigation."""
+    role = el.get("role")
+    if role in ("field", "combobox"):
+        # UIA exposes both the browser bar and form controls like "Email
+        # address" as fields. Use the same names and IDs as active_page.
+        return browser_address_bar(el, marked=False)
+    name = _name(el).casefold()
+    if typing:
+        return any(k in name for k in ("address", "smart search", "url", "location"))
+    return role in FIELD_ROLES and ("address" in name or "smart search" in name)
+
+
 def _is_address_typing(ok: list[Any], i: int) -> bool:
     """Line `i` typed into a browser's address field: an element line on a
     field named for the address, or a type line after the address chord
     (cmd+L, ctrl+L, alt+D, F6) with no click or press in between."""
     r = ok[i]
     if r.verb == "el_type":
-        name = _name(r.element).casefold()
-        return any(k in name for k in ("address", "smart search", "url", "location"))
+        return _address_field(r.element or {}, typing=True)
     for earlier in reversed(ok[:i]):
         if earlier.verb == "press" and {k.casefold() for k in earlier.keys} in _ADDRESS_CHORDS:
             return True
@@ -1515,11 +1527,9 @@ def _page(rows: list[dict]) -> tuple[str, ...]:
     """What names the page shown: the address fields' values and the web areas' titles."""
     out = []
     for el in rows:
-        role = el.get("role")
-        name = _name(el).casefold()
-        if role in FIELD_ROLES and ("address" in name or "smart search" in name):
+        if _address_field(el):
             out.append(str(el.get("value") or ""))
-        elif role in _PAGE_ROLES:
+        elif el.get("role") in _PAGE_ROLES:
             out.append(_name(el))
     return tuple(v for v in out if v)
 
@@ -1549,13 +1559,7 @@ _NAV_TASK = re.compile(
 def _address(rows: list[dict]) -> tuple[str, ...]:
     """The browser address fields' values (no page titles: a title can stay
     the same on another page)."""
-    return tuple(
-        str(el.get("value") or "")
-        for el in rows
-        if el.get("role") in FIELD_ROLES
-        and ("address" in _name(el).casefold() or "smart search" in _name(el).casefold())
-        and el.get("value")
-    )
+    return tuple(str(el["value"]) for el in rows if _address_field(el) and el.get("value"))
 
 
 # "search Google for the population of Canada": the engine named, and the

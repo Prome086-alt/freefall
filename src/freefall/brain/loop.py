@@ -31,6 +31,7 @@ from ..act.focus import (
     bring_window_to_front,
     window_readers,
 )
+from ..act.keys import normalize_key, parse_combo
 from ..capture.ring import shows_after
 from ..act.mapping import Mapping
 from ..clock import ActionTiming, SessionClock, timing_header
@@ -5144,10 +5145,11 @@ class Brain:
     @staticmethod
     def _same_key(a: str, b: str) -> bool:
         """Two press lines of the same keys, in any order ("press return" twice)."""
-        pa, pb = a.split(), b.split()
+        pa, pb = a.split(maxsplit=1), b.split(maxsplit=1)
         if len(pa) != 2 or len(pb) != 2 or pa[0] != "press" or pb[0] != "press":
             return False
-        return set(pa[1].lower().split("+")) == set(pb[1].lower().split("+"))
+        ka, kb = parse_combo(pa[1]), parse_combo(pb[1])
+        return ka is not None and kb is not None and set(ka) == set(kb)
 
     def _opens_window(self, cmd: Command) -> bool:
         """An open line, or the new-window, new-tab and address-bar keys
@@ -5155,8 +5157,12 @@ class Brain:
         to another window or field by design."""
         if cmd.verb == "open":
             return True
-        keys = {str(k).lower() for k in cmd.args.get("keys", ())} if cmd.verb == "press" else set()
-        mod = self._shortcut_mod()
+        if cmd.verb != "press":
+            return False
+        keys = {normalize_key(str(k)) for k in cmd.args.get("keys", ())}
+        # _shortcut_mod spells the shortcut for a person. The command
+        # parser has already normalized ctrl to control.
+        mod = normalize_key(self._shortcut_mod())
         return any(keys == {mod, k} for k in ("n", "t", "l"))
 
     def _click_then_type_feedback(self, cmd: Command, res: ExecResult) -> None:
@@ -12598,7 +12604,7 @@ class Brain:
         text_last = (
             last is not None
             and last.ok
-            and (last.verb in ("type", "el_type") or {k.casefold() for k in last.keys} == {"cmd", "v"})
+            and (last.verb in ("type", "el_type") or (last.verb == "press" and pastes(set(last.keys))))
         )
         if text_last and self._turn_mutated and not self._shows_last_input(frame) and self.elements is not None:
             # A done written in the same turn as its last input can come
