@@ -12598,7 +12598,7 @@ class Brain:
         text_last = (
             last is not None
             and last.ok
-            and (last.verb in ("type", "el_type") or {k.casefold() for k in last.keys} == {"cmd", "v"})
+            and (last.verb in ("type", "el_type") or (last.verb == "press" and pastes(set(last.keys))))
         )
         if text_last and self._turn_mutated and not self._shows_last_input(frame) and self.elements is not None:
             # A done written in the same turn as its last input can come
