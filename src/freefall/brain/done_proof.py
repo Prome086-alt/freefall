@@ -792,7 +792,7 @@ def unsaved(task: str, lines: list[Any]) -> str | None:
 def unpressed_commit(
     lines: list[Any], rows_after: list[dict], rows_before: list[dict] | None, task: str = ""
 ) -> str | None:
-    """A button such as Save, OK, Add or Send that the run's own steps raised
+    """An enabled button such as Save, OK or Add that the run's own steps raised
     (not on the table its first line was planned on) and nobody pressed.
     Why, or None."""
     if rows_before is None:
@@ -802,12 +802,14 @@ def unpressed_commit(
     if any(r.ok and r.verb in POINTER_VERBS for r in lines[-1:]):
         return None
     for el in rows_after:
+        if el.get("enabled") is False or el.get("disabled"):
+            continue
         name = _name(el)
         if el.get("role") in ("AXButton", "button") and _COMMIT_NAMES.match(name):
             if _SAVE_NAMES.search(name) and not _SAVE_TASK.search(task):
                 continue  # a map's or a page's Save (a bookmark) when the task saves nothing
             key = (el.get("role"), name.strip().casefold())
-            if key not in before and key[1] not in pressed and not el.get("disabled"):
+            if key not in before and key[1] not in pressed:
                 return f'a "{name.strip()}" button came up and was not pressed'
     return None
 
